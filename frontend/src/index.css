@@ -1,0 +1,43 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+:root {
+  font-family: "Segoe UI", Aptos, Arial, sans-serif;
+  color: #26342f;
+  background: #fcfbf9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 360px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(104, 132, 109, .4);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #24352b;
+  background: #dfe7d9;
+}

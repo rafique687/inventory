@@ -1,0 +1,16 @@
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
+/backend/vendor/
+/backend/node_modules/
+/backend/public/build/
+/backend/storage/*.key
+/backend/database/*.sqlite
+/frontend/.env
+/frontend/.env.*
+!/frontend/.env.example
+/frontend/node_modules/
+/frontend/dist/
+/frontend/coverage/
+/npm-debug.log*
+/Thumbs.db
