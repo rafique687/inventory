@@ -11,7 +11,7 @@ import {
 import { ApiError, api } from './api'
 import './App.css'
 import { emptyArtist, emptyOrder, emptyProduct, emptyWorkOrder, pages, statusLabels } from './constants'
-import type { Artist, ArtistForm, ArtistMaterial, ArtistSilverAssignment, ArtistSilverReport, ArtistWorkOrder, CompanySettings, Dashboard, Envelope, ManufacturingOrder, OrderForm, OrderStatus, Paginated, Product, ProductForm, SilverReceiptForm, StockMovement, User, Vendor, VendorJob, VendorOrder, WorkOrderForm, WorkOrderStatus, Page } from './types'
+import type { Artist, ArtistForm, ArtistLabourEntry, ArtistMaterial, ArtistSilverAssignment, ArtistSilverReport, ArtistWorkOrder, CompanySettings, Dashboard, Envelope, ManufacturingOrder, OrderForm, OrderStatus, Paginated, Product, ProductForm, SilverReceiptForm, StockMovement, User, Vendor, VendorJob, VendorOrder, WorkOrderForm, WorkOrderStatus, Page } from './types'
 import { CompanyPage } from './modules/company/CompanyPage'
 import { DashboardPage } from './modules/dashboard/DashboardPage'
 import { InventoryPage } from './modules/inventory/InventoryPage'
@@ -29,6 +29,7 @@ import { UsersPage } from './modules/users/UsersPage'
 import { UserFormModal } from './modules/users/components/UserFormModal'
 import type { UserForm } from './modules/users/components/UserFormModal'
 import { WorkshopPage } from './modules/workshop/WorkshopPage'
+import { ArtistLabourPage } from './modules/workshop/ArtistLabourPage'
 import { ArtistFormModal } from './modules/workshop/components/ArtistFormModal'
 import { MaterialReconcileModal } from './modules/workshop/components/MaterialReconcileModal'
 import type { MaterialReconcileForm } from './modules/workshop/components/MaterialReconcileModal'
@@ -77,6 +78,9 @@ function App() {
   const [vendorOrders, setVendorOrders] = useState<VendorOrder[]>([])
   const [artists, setArtists] = useState<Artist[]>([])
   const [artistWorkOrders, setArtistWorkOrders] = useState<ArtistWorkOrder[]>([])
+  const [artistLabourEntries, setArtistLabourEntries] = useState<ArtistLabourEntry[]>([])
+  const [labourChallans, setLabourChallans] = useState<string[]>([])
+  const [labourForm, setLabourForm] = useState({ challan_number: '', labour_amount: '', payment_amount: '0', entry_date: dateInputValue(), notes: '' })
   const [artistSilverAssignments, setArtistSilverAssignments] = useState<ArtistSilverAssignment[]>([])
   const [artistReturnMovements, setArtistReturnMovements] = useState<StockMovement[]>([])
   const [users, setUsers] = useState<User[]>([])
@@ -145,7 +149,7 @@ function App() {
   const loadWorkspace = useCallback(async (accessToken: string) => {
     const userResponse = await api<Envelope<User>>('/auth/user', accessToken)
     const isAdmin = userResponse.data.role === 'admin'
-    const [dashboardResponse, productResponse, orderResponse, manufacturedItemsResponse, vendorResponse, vendorJobResponse, vendorOrderResponse, movementResponse, silverReportResponse, stoneReportResponse, artistResponse, workOrderResponse, silverAssignmentResponse, artistSilverReportResponse, returnMovementResponse, settingsResponse, usersResponse] =
+    const [dashboardResponse, productResponse, orderResponse, manufacturedItemsResponse, vendorResponse, vendorJobResponse, vendorOrderResponse, movementResponse, silverReportResponse, stoneReportResponse, artistResponse, workOrderResponse, silverAssignmentResponse, artistSilverReportResponse, labourResponse, returnMovementResponse, settingsResponse, usersResponse] =
       await Promise.all([
         api<Envelope<Dashboard>>('/dashboard', accessToken),
         api<Paginated<Product>>('/products?per_page=100', accessToken),
@@ -161,6 +165,7 @@ function App() {
         api<Paginated<ArtistWorkOrder>>('/artist-work-orders?per_page=100', accessToken),
         api<Paginated<ArtistSilverAssignment>>('/artist-silver-assignments?per_page=100', accessToken),
         api<Envelope<ArtistSilverReport>>('/artist-silver-report', accessToken),
+        api<Envelope<{ entries: ArtistLabourEntry[]; challans: string[] }>>('/artist-labour', accessToken),
         api<Paginated<StockMovement>>('/stock-movements?movement_type=artist_return&per_page=100&pagination=cursor', accessToken),
         isAdmin ? api<Envelope<CompanySettings>>('/company-settings', accessToken) : Promise.resolve(null),
         isAdmin ? api<Paginated<User>>('/users?per_page=100', accessToken) : Promise.resolve(null),
@@ -180,6 +185,8 @@ function App() {
     setArtistWorkOrders(workOrderResponse.data)
     setArtistSilverAssignments(silverAssignmentResponse.data)
     setArtistSilverReport(artistSilverReportResponse.data)
+    setArtistLabourEntries(labourResponse.data.entries)
+    setLabourChallans(labourResponse.data.challans)
     setArtistReturnMovements(returnMovementResponse.data)
     setUsers(usersResponse?.data ?? [])
     if (settingsResponse) {
@@ -593,6 +600,32 @@ function App() {
     }
   }
 
+  async function handleLabourSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!token) return
+
+    setSaving(true)
+    setError('')
+    try {
+      await api('/artist-labour', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          challan_number: labourForm.challan_number,
+          labour_amount: Number(labourForm.labour_amount),
+          payment_amount: Number(labourForm.payment_amount || 0),
+          entry_date: labourForm.entry_date,
+          notes: labourForm.notes || null,
+        }),
+      })
+      setLabourForm({ challan_number: '', labour_amount: '', payment_amount: '0', entry_date: dateInputValue(), notes: '' })
+      await refreshWorkspace('Labour entry saved.')
+    } catch (cause) {
+      setError(errorText(cause))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function handleWorkOrderSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!token) return
@@ -612,6 +645,7 @@ function App() {
       : {
           artist_id: Number(workOrderForm.artist_id),
           design_name: workOrderForm.design_name,
+          challan_number: workOrderForm.challan_number.trim(),
           vendor_order_id: workOrderForm.vendor_order_id ? Number(workOrderForm.vendor_order_id) : null,
           stone_product_id: workOrderForm.stone_product_id
             ? Number(workOrderForm.stone_product_id)
@@ -1088,6 +1122,17 @@ function App() {
 
           {!loading && page === 'worker-silver-report' && (
             <WorkerSilverReportPage report={artistSilverReport} />
+          )}
+
+          {!loading && page === 'artist-labour' && (
+            <ArtistLabourPage
+              challans={labourChallans}
+              entries={artistLabourEntries}
+              form={labourForm}
+              onChange={setLabourForm}
+              onSubmit={handleLabourSave}
+              saving={saving}
+            />
           )}
 
           {!loading && page === 'stone-stock' && (

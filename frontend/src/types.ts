@@ -1,4 +1,4 @@
-export type Page = 'dashboard' | 'inventory' | 'silver-stock' | 'worker-silver-report' | 'stone-stock' | 'manufacturing' | 'manufactured-items' | 'workshop' | 'worker-returns' | 'production-waste' | 'silver-assignments' | 'artist-work-orders' | 'vendors' | 'users' | 'company'
+export type Page = 'dashboard' | 'inventory' | 'silver-stock' | 'worker-silver-report' | 'stone-stock' | 'manufacturing' | 'manufactured-items' | 'workshop' | 'worker-returns' | 'production-waste' | 'silver-assignments' | 'artist-work-orders' | 'artist-labour' | 'vendors' | 'users' | 'company'
 export type ProductType = 'silver' | 'gemstone' | 'finished_jewellery' | 'component'
 export type ProductUnit = 'g' | 'ct' | 'pcs'
 export type OrderStatus = 'pending' | 'in_progress' | 'completed'
@@ -47,6 +47,7 @@ export interface ArtistMaterial {
 export interface ArtistWorkOrder {
   id: number
   order_number: string
+  challan_number: string | null
   design_name: string
   vendor_order_id: number | null
   vendor_order: VendorOrder | null
@@ -65,6 +66,20 @@ export interface ArtistWorkOrder {
   materials: ArtistMaterial[]
 }
 
+export interface ArtistLabourEntry {
+  id: number
+  challan_number: string
+  labour_amount: string
+  payment_amount: string
+  entry_date: string
+  notes: string | null
+}
+
+export interface ArtistLabourReport {
+  entries: ArtistLabourEntry[]
+  challans: string[]
+}
+
 export interface ArtistSilverReport {
   workers: Array<{
     id: number
@@ -79,6 +94,7 @@ export interface ArtistSilverReport {
   jobs: Array<{
     id: number
     order_number: string
+    challan_number: string | null
     item_name: string
     stone_name: string | null
     item_shape: string | null
@@ -91,9 +107,23 @@ export interface ArtistSilverReport {
     silver_issued: number
     silver_returned: number
     silver_used: number
+    stone_issued_weight: number
     silver_waste: number
     return_weight: number
     return_unit: ProductUnit | null
+  }>
+  challans: Array<{
+    artist_id: number
+    artist_name: string
+    challan_number: string
+    last_silver_balance: number
+    silver_used: number
+    stone_issued_weight: number
+    current_silver_balance: number
+    last_labour_amount: number
+    recent_labour_amount: number
+    total_labour: number
+    payments: Array<{ amount: number; date: string | null }>
   }>
 }
 
@@ -234,6 +264,7 @@ export interface ArtistForm {
 }
 
 export interface WorkOrderForm {
+  challan_number: string
   artist_id: string
   vendor_order_id: string
   design_name: string

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ArtistController;
+use App\Http\Controllers\Api\ArtistLabourController;
 use App\Http\Controllers\Api\ArtistSilverAssignmentController;
 use App\Http\Controllers\Api\ArtistSilverReportController;
 use App\Http\Controllers\Api\ArtistWorkOrderController;
@@ -44,6 +45,8 @@ Route::middleware('auth:sanctum')->group(function ()
         ->only(['index', 'store', 'update']);
     Route::get('/artist-silver-assignments', [ArtistSilverAssignmentController::class, 'index']);
     Route::get('/artist-silver-report', ArtistSilverReportController::class);
+    Route::get('/artist-labour', [ArtistLabourController::class, 'index']);
+    Route::post('/artist-labour', [ArtistLabourController::class, 'store']);
     Route::post('/artist-silver-assignments', [ArtistSilverAssignmentController::class, 'store']);
     Route::post('/artist-silver-assignments/{artistSilverAssignment}/reconcile', [
         ArtistSilverAssignmentController::class,

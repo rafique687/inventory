@@ -33,7 +33,7 @@ export function ManufacturedItemsPage({
         </div>
         <div className="table-responsive">
           <table className="table inventory-table align-middle mb-0 manufactured-items-table">
-            <thead><tr><th>JOB</th><th>ITEM NAME</th><th>STONE NAME</th><th>VENDOR</th><th>COMPLETED QTY</th><th>IN STOCK</th><th>STATUS</th><th>ADJUST QTY</th><th>ACTIONS</th></tr></thead>
+            <thead><tr><th>JOB</th><th>CHALLAN NO.</th><th>ITEM NAME</th><th>STONE NAME</th><th>VENDOR</th><th>COMPLETED QTY</th><th>IN STOCK</th><th>STATUS</th><th>ADJUST QTY</th><th>ACTIONS</th></tr></thead>
             <tbody>{completedOrders.map((order) => {
               const vendorName = order.design_name || order.vendor_order?.vendor.name || '—'
               const currentQuantity = order.available_quantity
@@ -42,6 +42,7 @@ export function ManufacturedItemsPage({
               return (
                 <tr key={order.id}>
                   <td><strong>{order.order_number}</strong></td>
+                  <td>{order.challan_number || '—'}</td>
                   <td><strong>{order.item_shape || order.design_name}</strong></td>
                   <td>{order.stone_name || '—'}</td>
                   <td>{vendorName}</td>

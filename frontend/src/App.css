@@ -892,6 +892,63 @@
   gap: 8px;
 }
 
+.silver-report-challan-group th {
+  padding: 10px 12px;
+  color: #455747;
+  background: #f4f6f1;
+  font-size: 11px;
+  text-align: left;
+}
+
+.silver-report-challan-group span {
+  float: right;
+  color: #7d887e;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.silver-report-summary-row td {
+  padding: 0 !important;
+  background: #fbfcf9;
+}
+
+.silver-report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid #e8ebe5;
+}
+
+.silver-report-summary-grid > div {
+  display: flex;
+  min-width: 0;
+  padding: 12px 14px;
+  flex-direction: column;
+  gap: 4px;
+  border-right: 1px solid #e8ebe5;
+  color: #667167;
+  font-size: 11px;
+}
+
+.silver-report-summary-grid > div:last-child {
+  border-right: 0;
+}
+
+.silver-report-summary-grid strong,
+.silver-report-summary-grid b {
+  color: #344336;
+}
+
+@media (max-width: 760px) {
+  .silver-report-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .silver-report-summary-grid > div {
+    border-right: 0;
+    border-bottom: 1px solid #e8ebe5;
+  }
+}
+
 .search-control {
   display: flex;
   width: 193px;
@@ -2583,6 +2640,12 @@
 
 .modal-intro strong {
   color: #566459;
+}
+
+.modal-intro .reconcile-challan-number {
+  color: #293d2d;
+  font-size: 18px;
+  font-weight: 800;
 }
 
 @media (max-width: 760px) {

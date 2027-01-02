@@ -47,6 +47,7 @@ export function MaterialReconcileModal({ editing, form, onChange, onClose, onSub
   return (
     <ModalShell onClose={onClose} title={`${editing ? 'Update' : 'Reconcile'} ${material?.product.name ?? target.order.design_name}`}>
       <p className="modal-intro">
+        Challan no: <strong className="reconcile-challan-number">{target.order.challan_number || '—'}</strong>.{' '}
         Originally issued: <strong>{formatStock(material?.issued_quantity ?? 0, material?.product.unit ?? 'g')}</strong>.
         Still with artist: <strong>{formatStock(material ? materialOutstanding(material) : 0, material?.product.unit ?? 'g')}</strong>.
       </p>

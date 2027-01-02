@@ -30,6 +30,9 @@ export function WorkOrderModal({ artists, form, issueTarget, onChange, onClose, 
           <>
             {form.stone_product_id && <p className="modal-intro">Submitting this pending job deducts the entered stone weight from gemstone stock. Silver stock is deducted separately when it is issued to the worker.</p>}
             <div className="form-grid">
+              <FormField label="Challan number">
+                <input className="form-control field-control" maxLength={100} onChange={(event) => onChange({ ...form, challan_number: event.target.value })} placeholder="Enter challan number" required value={form.challan_number} />
+              </FormField>
               <FormField label="SKU / Name">
                 <>
                   <select

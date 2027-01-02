@@ -1,4 +1,4 @@
-import { ClipboardList, Hammer, LayoutDashboard, Package, PackageCheck, RotateCcw, Sparkles, Store } from 'lucide-react'
+import { Banknote, ClipboardList, Hammer, LayoutDashboard, Package, PackageCheck, RotateCcw, Sparkles, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ArtistForm, OrderForm, Page, ProductForm, ProductType, WorkOrderForm, OrderStatus, WorkOrderStatus } from './types'
 
@@ -29,6 +29,7 @@ export const emptyOrder: OrderForm = {
 
 export const emptyArtist: ArtistForm = { name: '', phone: '', email: '' }
 export const emptyWorkOrder: WorkOrderForm = {
+  challan_number: '',
   artist_id: '',
   vendor_order_id: '',
   design_name: 'Stock',
@@ -55,6 +56,7 @@ export const pages: Array<{ id: Page; label: string; icon: LucideIcon }> = [
   { id: 'production-waste', label: 'Production & material waste', icon: Hammer },
   { id: 'silver-assignments', label: 'Standalone silver assignments', icon: Sparkles },
   { id: 'artist-work-orders', label: 'Artist work orders', icon: ClipboardList },
+  { id: 'artist-labour', label: 'Labour', icon: Banknote },
 ]
 
 export const productTypeLabels: Record<ProductType, string> = {

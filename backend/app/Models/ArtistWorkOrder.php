@@ -10,6 +10,7 @@ class ArtistWorkOrder extends Model
 {
     protected $fillable = [
         'order_number',
+        'challan_number',
         'artist_id',
         'vendor_order_id',
         'design_name',

@@ -258,7 +258,7 @@ export function WorkshopPage({
               <article className="artist-order-card" key={order.id}>
                 <div className="artist-order-heading">
                   <span className="order-design-icon"><Hammer size={16} /></span>
-                  <div className="artist-order-title"><strong>{order.design_name}</strong><span>{order.order_number}</span>{order.vendor_order && <span>Vendor order: {order.vendor_order.order_number} · {order.vendor_order.vendor.name}</span>}<span className="artist-order-worker">Worker: {order.artist.name}</span></div>
+                  <div className="artist-order-title"><strong>{order.design_name}{order.challan_number && <> | Challan no: {order.challan_number}</>}</strong><span>{order.order_number}</span>{order.vendor_order && <span>Vendor order: {order.vendor_order.order_number} · {order.vendor_order.vendor.name}</span>}<span className="artist-order-worker">Worker: {order.artist.name}</span></div>
                   <span className={`status-pill status-${order.status}`}><span />{workOrderStatusLabels[order.status]}</span>
                   <span className="artist-order-quantity">{order.quantity_completed}/{order.quantity_ordered} pcs</span>
                   {order.due_date && <span className="due-date-cell"><CalendarDays size={13} />{formatDate(order.due_date)}</span>}

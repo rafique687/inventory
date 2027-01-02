@@ -104,6 +104,7 @@ class ArtistWorkOrderController extends Controller
             ->when($validated['search'] ?? null, function ($query, string $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('order_number', 'like', "%{$search}%")
+                        ->orWhere('challan_number', 'like', "%{$search}%")
                         ->orWhere('design_name', 'like', "%{$search}%")
                         ->orWhereHas('artist', fn ($artist) => $artist->where('name', 'like', "%{$search}%"));
                 });
@@ -124,6 +125,7 @@ class ArtistWorkOrderController extends Controller
                 Rule::exists('artists', 'id')->where('is_active', true),
             ],
             'design_name' => ['required', 'string', 'max:255'],
+            'challan_number' => ['required', 'string', 'max:100'],
             'vendor_order_id' => ['nullable', 'integer', 'exists:vendor_orders,id'],
             'stone_product_id' => [
                 'nullable',
@@ -204,6 +206,7 @@ class ArtistWorkOrderController extends Controller
 
             $order = ArtistWorkOrder::create([
                 'order_number' => 'AWO-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
+                'challan_number' => trim($validated['challan_number']),
                 'artist_id' => $artist->id,
                 'vendor_order_id' => $vendorOrder?->id,
                 'design_name' => $vendorOrder?->sku_name ?? $validated['design_name'],

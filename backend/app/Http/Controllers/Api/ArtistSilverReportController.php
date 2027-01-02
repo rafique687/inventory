@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Artist;
+use App\Models\ArtistLabourEntry;
 use App\Models\ArtistSilverAssignment;
 use App\Models\ArtistWorkOrder;
 use App\Models\StockMovement;
@@ -98,6 +99,7 @@ class ArtistSilverReportController extends Controller
         $materialTotalsByArtist = [];
         $jobs = $orders->map(function (ArtistWorkOrder $order) use ($assignmentUsageByOrder, $assignmentIdsByOrder, $assignmentsById, $reconciledAtByOrder, &$materialTotalsByArtist) {
             $silverMaterials = $order->materials->filter(fn ($material) => $material->product->product_type === 'silver');
+            $stoneMaterials = $order->materials->filter(fn ($material) => $material->product->product_type === 'gemstone');
             $assignmentIssued = collect(array_keys($assignmentIdsByOrder[$order->id] ?? []))
                 ->sum(fn ($assignmentId) => (float) ($assignmentsById->get($assignmentId)?->issued_quantity ?? 0));
             $returned = (float) $silverMaterials->sum('returned_quantity');
@@ -112,7 +114,12 @@ class ArtistSilverReportController extends Controller
             $returnMaterial = $order->materials->firstWhere('product_id', $order->stone_product_id)
                 ?? $order->materials->first(fn ($material) => (float) $material->returned_quantity > 0);
 
-            foreach (['issued' => $issued, 'returned' => $returned, 'used' => $used, 'waste' => $waste] as $key => $quantity) {
+            foreach ([
+                'issued' => (float) $silverMaterials->sum('issued_quantity'),
+                'returned' => $returned,
+                'used' => (float) $silverMaterials->sum('used_quantity'),
+                'waste' => $waste,
+            ] as $key => $quantity) {
                 $materialTotalsByArtist[$order->artist_id][$key] =
                     ($materialTotalsByArtist[$order->artist_id][$key] ?? 0) + $quantity;
             }
@@ -120,6 +127,7 @@ class ArtistSilverReportController extends Controller
             return [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
+                'challan_number' => $order->challan_number,
                 'item_name' => trim($order->design_name) !== '' ? $order->design_name : 'Unnamed item',
                 'stone_name' => $order->stone_name,
                 'item_shape' => $order->item_shape,
@@ -132,6 +140,7 @@ class ArtistSilverReportController extends Controller
                 'silver_issued' => $issued,
                 'silver_returned' => $returned,
                 'silver_used' => $used,
+                'stone_issued_weight' => (float) $stoneMaterials->sum('issued_quantity'),
                 'silver_waste' => $waste,
                 'return_weight' => (float) ($returnMaterial?->returned_quantity ?? 0),
                 'return_unit' => $returnMaterial?->product->unit,
@@ -170,7 +179,52 @@ class ArtistSilverReportController extends Controller
             ];
         })->values();
 
-        return response()->json(['data' => ['workers' => $workers, 'jobs' => $jobs]]);
+        $labourEntries = ArtistLabourEntry::query()
+            ->orderBy('entry_date')
+            ->orderBy('id')
+            ->get();
+        $labourByChallan = $labourEntries->groupBy('challan_number');
+        $workerBalances = $workers->keyBy('id');
+        $totalChallanUseByArtist = $jobs->groupBy('artist_id')
+            ->map(fn ($artistJobs) => (float) $artistJobs->sum('silver_used'));
+        $balances = $workerBalances->mapWithKeys(fn (array $worker) => [
+            $worker['id'] => (float) $worker['silver_remaining']
+                + (float) $totalChallanUseByArtist->get($worker['id'], 0)
+                + (float) $worker['silver_waste'],
+        ])->all();
+        $challanSummaries = [];
+        $jobs->sortBy('id')->groupBy(fn (array $job) => $job['artist_id'].'|'.($job['challan_number'] ?: 'No challan number'))
+            ->each(function ($challanJobs) use (&$balances, &$challanSummaries, $labourByChallan) {
+                $firstJob = $challanJobs->first();
+                $artistId = $firstJob['artist_id'];
+                $challanNumber = $firstJob['challan_number'] ?: 'No challan number';
+                $lastBalance = (float) ($balances[$artistId] ?? 0);
+                $used = (float) $challanJobs->sum('silver_used');
+                $stoneIssuedWeight = (float) $challanJobs->sum('stone_issued_weight');
+                $currentBalance = max(0, $lastBalance - $used);
+                $balances[$artistId] = $currentBalance;
+
+                $entries = $labourByChallan->get($challanNumber, collect());
+                $recent = $entries->last();
+                $challanSummaries[] = [
+                    'artist_id' => $artistId,
+                    'artist_name' => $firstJob['artist_name'],
+                    'challan_number' => $challanNumber,
+                    'last_silver_balance' => $lastBalance,
+                    'silver_used' => $used,
+                    'stone_issued_weight' => $stoneIssuedWeight,
+                    'current_silver_balance' => $currentBalance,
+                    'last_labour_amount' => (float) ($entries->count() > 1 ? $entries->slice(-2)->first()?->labour_amount : 0),
+                    'recent_labour_amount' => (float) ($recent?->labour_amount ?? 0),
+                    'total_labour' => (float) $entries->sum('labour_amount'),
+                    'payments' => $entries->map(fn (ArtistLabourEntry $entry) => [
+                        'amount' => (float) $entry->payment_amount,
+                        'date' => $entry->entry_date?->format('Y-m-d'),
+                    ])->values(),
+                ];
+            });
+
+        return response()->json(['data' => ['workers' => $workers, 'jobs' => $jobs, 'challans' => $challanSummaries]]);
     }
 
     private function quantityFromDescription(string $description): float
